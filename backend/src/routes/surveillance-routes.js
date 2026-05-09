@@ -1,12 +1,15 @@
-const express = require('express')
+const express = require("express");
 const router = express.Router();
 const isLoggedin = require("../middleware/authMiddleware");
-const {startSurveillance} = require('../controller/surveillance-controller')
-const {getSessionLogs} = require("../controller/log-controller")
-
+const {
+  startSurveillance,
+  stopSurvellance,
+} = require("../controller/surveillance-controller");
+const { getSessionLogs, getHistory } = require("../controller/log-controller");
 
 router.post("/start", isLoggedin, startSurveillance);
+router.post("/stop/:sessionId", isLoggedin, stopSurvellance);
+router.get("/logs/history", isLoggedin, getHistory);
 router.get("/logs/:sessionId", isLoggedin, getSessionLogs);
-
 
 module.exports = router;
