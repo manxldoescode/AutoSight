@@ -3,6 +3,7 @@ import { SearchIcon, BellIcon, PlusIcon } from "../Icons";
 
 interface TopbarProps {
   activeNav: string;
+  onNew: () => void;
 }
 
 interface IconButtonProps {
@@ -25,7 +26,7 @@ function IconButton({ children, title }: IconButtonProps) {
   );
 }
 
-export function Topbar({ activeNav }: TopbarProps) {
+export function Topbar({ activeNav, onNew }: TopbarProps) {
   return (
     <header className="topbar">
       <nav className="breadcrumb" aria-label="breadcrumb">
@@ -41,7 +42,7 @@ export function Topbar({ activeNav }: TopbarProps) {
         <IconButton title="Notifications">
           <BellIcon />
         </IconButton>
-        <button className="btn-primary">
+        <button className="btn-primary" onClick={onNew}>
           <PlusIcon size={13} />
           New
         </button>

@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { NavItem } from "./NavItem";
 import {
-  GridIcon, PlusIcon, ListIcon, ClockIcon,
-  UsersIcon, SettingsIcon, HomeIcon, SearchIcon,
-  DotsIcon, ChevronDownIcon, WorkspaceLogo,
+  GridIcon,
+  PlusIcon,
+  // ListIcon,
+  ClockIcon,
+  // UsersIcon,
+  // SettingsIcon,
+  // HomeIcon,
+  // SearchIcon,
+  DotsIcon,
+  ChevronDownIcon,
+  WorkspaceLogo,
 } from "../Icons";
 import type { NavItemDef } from "../../types";
 
@@ -14,8 +22,8 @@ interface SidebarProps {
 
 const NAV_MAIN: NavItemDef[] = [
   { label: "Dashboard", icon: <GridIcon /> },
-  { label: "New Sight",    icon: <PlusIcon />,  badge: "New", badgeType: "new" },
-  { label: "History",  icon: <ClockIcon /> },
+  { label: "History", icon: <ClockIcon /> },
+  { label: "New Sight", icon: <PlusIcon />, badge: "New", badgeType: "new" }
 ];
 
 // const NAV_WORKSPACE: NavItemDef[] = [
