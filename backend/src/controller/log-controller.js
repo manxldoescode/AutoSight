@@ -109,5 +109,26 @@ const getHistory = async (req, res) => {
     });
   }
 };
+const deleteSessionLogs = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const { deletedCount } = await SurveillanceLog.deleteMany({
+      session: sessionId,
+      user: req.user.id,
+    });
 
-module.exports = { getSessionLogs, getHistory };
+    res.status(200).json({
+      success: true,
+      message: "Logs deleted successfully",
+      deletedCount,
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete the logs",
+    });
+  }
+};
+
+module.exports = { getSessionLogs, getHistory, deleteSessionLogs };

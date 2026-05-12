@@ -2,6 +2,7 @@ const { Worker } = require("worker_threads");
 const path = require("path");
 const SurveillanceSession = require("../models/SurveillanceSession");
 const { extractStreamUrl } = require("../services/streamService");
+const SurveillanceLog = require("../models/SurveillanceLog");
 
 //Maps sessionId(string) => Worker running for current sessions
 
@@ -118,5 +119,6 @@ const stopSurvellance = async (req, res) => {
     });
   }
 };
+
 
 module.exports = { startSurveillance, stopSurvellance };
