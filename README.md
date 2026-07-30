@@ -288,4 +288,5 @@ npm run build
 
 ## License
 
-The backend package currently lists the ISC license. If this project will be published publicly, consider adding a root `LICENSE` file.
+This project is licensed under the ISC License. See the `LICENSE` file for details.
+
