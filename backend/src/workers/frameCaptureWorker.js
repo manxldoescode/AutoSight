@@ -1,4 +1,8 @@
-// Credentials are now passed explicitly via workerData instead.
+// REPLACE workers/frameCaptureWorker.js with this file.
+// Same as yours, except: when MOCK_AI=true the AI call and Cloudinary upload are faked,
+// and ffmpeg reads a built-in test pattern instead of a YouTube stream (no video file needed).
+// Also: frames are deleted right after use, and secrets are no longer printed.
+
 const { workerData, parentPort } = require("worker_threads");
 const ffmpeg = require("fluent-ffmpeg");
 const fs = require("fs");
@@ -6,8 +10,6 @@ const path = require("path");
 const mongoose = require("mongoose");
 const { assessAnomaly } = require("../services/aiService");
 const SurveillanceLog = require("../models/SurveillanceLog");
-
-// Configure cloudinary inline using workerData values
 const cloudinary = require("cloudinary").v2;
 
 const {
@@ -22,21 +24,21 @@ const {
   cloudinaryApiSecret,
 } = workerData;
 
+const MOCK = process.env.MOCK_AI === "true";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 cloudinary.config({
   cloud_name: cloudinaryCloudName,
   api_key: cloudinaryApiKey,
   api_secret: cloudinaryApiSecret,
 });
 
-console.log("Worker started for session:", sessionId);
 console.log(
-  "cloudinary config loaded:",
-  cloudinaryCloudName,
-  cloudinaryApiKey,
-  cloudinaryApiSecret,
+  "Worker started for session:",
+  sessionId,
+  MOCK ? "(MOCK MODE)" : "",
 );
 
-// Use mongoUri passed from workerData (not process.env)
 mongoose
   .connect(mongoUri)
   .then(() => console.log("mongodb is successfully connected for worker"))
@@ -48,9 +50,9 @@ if (!fs.existsSync(outputDir)) {
 }
 
 let frameCount = 0;
-let isCapturing = false; // flag -> for capturing the frame and assessing the anomaly
+let isCapturing = false;
 let captureSeekTime = 0;
-let shouldStop = false; // flag -> for stopping the worker, if it recieves a stop signal
+let shouldStop = false;
 
 async function captureFrame() {
   if (shouldStop) return;
@@ -61,13 +63,24 @@ async function captureFrame() {
   const seekTime = captureSeekTime;
   captureSeekTime += interval;
 
-  ffmpeg(streamUrl)
-    .inputOptions([
-      "-fflags +nobuffer+discardcorrupt", // skip buffered/stale data, drop corrupt packets
-      "-flags low_delay", // minimise internal latency
-      "-analyzeduration 0", // skip the 5s analysis phase that anchors to old frames
-    ])
-    .seekInput(seekTime) // jump ~1s into the stream buffer to land on a live frame
+  // Where ffmpeg gets its picture from
+  let command;
+  if (MOCK) {
+    // built-in test pattern, so no YouTube and no video file are needed
+    command = ffmpeg()
+      .input("testsrc=size=1280x720:rate=1")
+      .inputFormat("lavfi");
+  } else {
+    command = ffmpeg(streamUrl)
+      .inputOptions([
+        "-fflags +nobuffer+discardcorrupt",
+        "-flags low_delay",
+        "-analyzeduration 0",
+      ])
+      .seekInput(seekTime);
+  }
+
+  command
     .frames(1)
     .outputOptions(["-q:v 2"])
     .output(outputPath)
@@ -79,18 +92,36 @@ async function captureFrame() {
         const imageBuffer = fs.readFileSync(outputPath);
         const base64Image = imageBuffer.toString("base64");
 
-        console.log(prompt);
-
-        const result = await assessAnomaly(base64Image, prompt);
+        // AI call (faked in mock mode)
+        let result;
+        if (MOCK) {
+          await sleep(300 + Math.random() * 400);
+          result = {
+            anomalyDetected: false,
+            severity: "low",
+            description: "Mock: nothing unusual detected",
+          };
+        } else {
+          result = await assessAnomaly(base64Image, prompt);
+        }
         console.log("AI Result:", result);
 
         try {
-          const cloudinary_res = await cloudinary.uploader.upload(outputPath, {
-            folder: `surveillance/${sessionId}`,
-          });
+          // Cloudinary upload (faked in mock mode)
+          let cloudinary_res;
+          if (MOCK) {
+            await sleep(150 + Math.random() * 250);
+            cloudinary_res = {
+              secure_url: "https://example.com/mock.jpg",
+              public_id: `mock_${sessionId}_${Date.now()}`,
+            };
+          } else {
+            cloudinary_res = await cloudinary.uploader.upload(outputPath, {
+              folder: `surveillance/${sessionId}`,
+            });
+          }
 
-          console.log(cloudinary_res.secure_url);
-
+          // Database write: always real
           await SurveillanceLog.create({
             session: sessionId,
             user: userId,
@@ -112,6 +143,7 @@ async function captureFrame() {
         console.error("Processing error:", err.message);
       }
 
+      fs.promises.unlink(outputPath).catch(() => {}); // don't let frames pile up on disk
       isCapturing = false;
     })
     .on("error", (err) => {
@@ -145,7 +177,6 @@ async function stopWorker() {
   });
 
   try {
-    // delete the session Files which were being stored locally
     await fs.promises.rm(outputDir, { recursive: true, force: true });
     await mongoose.connection.close();
     console.log("MongoDB connection closed");

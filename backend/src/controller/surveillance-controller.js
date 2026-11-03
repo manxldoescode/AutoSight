@@ -1,3 +1,7 @@
+// REPLACE your existing startSurveillance function with this one.
+// Imports, activeWorkers, etc. stay exactly as they are in your file.
+// Changes: (1) MOCK_AI skips extractStreamUrl, (2) the DEBUG ENV log that printed your keys is removed.
+
 const { Worker } = require("worker_threads");
 const path = require("path");
 const SurveillanceSession = require("../models/SurveillanceSession");
@@ -20,15 +24,11 @@ const startSurveillance = async (req, res) => {
       });
     }
 
-    // Extract stream URL
-    const streamUrl = await extractStreamUrl(youtubeUrl);
-
-    console.log("DEBUG ENV CHECK:", {
-      cloudName: process.env.CLOUDINARY_CLOUDNAME,
-      apiKey: process.env.CLOUDINARY_API,
-      secret: process.env.CLOUDINARY_SECRET ? "[SET]" : "[NOT SET]",
-      mongoUri: process.env.MONGODB_URI ? "[SET]" : "[NOT SET]",
-    });
+    // Extract stream URL (in mock mode use the local test video instead of YouTube)
+    const streamUrl =
+      process.env.MOCK_AI === "true"
+        ? "mock"
+        : await extractStreamUrl(youtubeUrl);
 
     const session = await SurveillanceSession.create({
       user: req.user._id,
@@ -119,6 +119,4 @@ const stopSurvellance = async (req, res) => {
     });
   }
 };
-
-
 module.exports = { startSurveillance, stopSurvellance };

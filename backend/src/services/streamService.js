@@ -36,4 +36,11 @@ const extractStreamUrl = (youtubeUrl) => {
   });
 };
 
+async function getFrame(youtubeUrl) {
+  if (process.env.MOCK_AI === "true") {
+    return Buffer.from("fake-frame"); // skip yt-dlp/ffmpeg/download entirely
+  }
+  return await realGetFrame(youtubeUrl);
+}
+
 module.exports = { extractStreamUrl };

@@ -1,0 +1,15 @@
+# Put this file in the ROOT of your backend project (next to package.json and .env)
+services:
+  backend:
+    build: .
+    container_name: backend
+    ports:
+      - "3000:3000" # if your app uses a different port, change BOTH numbers to it
+    env_file:
+      - .env # your normal settings, including your normal Atlas database
+    environment:
+      - MOCK_AI=true # fake the AI call, Cloudinary upload and YouTube. Remove this line for a real run.
+    # the limits you want to test: 2 cores, 2 GB
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g

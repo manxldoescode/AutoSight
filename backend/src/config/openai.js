@@ -1,14 +1,14 @@
-require('dotenv').config();
-const openAI = require('openai');
+require("dotenv").config();
+const openAI = require("openai");
 
-const token = process.env.GITHUB_TOKEN;
+const token = process.env.GROQ_TOKEN;
 console.log(token);
 
-const endpoint = "https://models.github.ai/inference";
+const endpoint = "https://api.groq.com/openai/v1";
 
 const openai = new openAI({
-    baseURL : endpoint,
-    apiKey : token
-})
+  baseURL: endpoint,
+  apiKey: token,
+});
 
-module.exports = {openai}
+module.exports = { openai };
