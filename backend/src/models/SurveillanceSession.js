@@ -8,11 +8,17 @@ const SurveillanceSessionSchema = new mongoose.Schema({
         index : true
     },
 
-    youtubeUrl : {
-        type : String,
-        required : true,
-        trim : true
-    },
+  sourceType: {
+    type: String,
+    enum: ["youtube", "rtsp"],
+    required : true,
+  },
+
+  sourceUrl: {
+    type: String,
+    required: true,
+    trim : true
+  },
 
     interval : {
         type : Number,
