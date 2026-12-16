@@ -7,6 +7,7 @@ const path = require("path");
 const SurveillanceSession = require("../models/SurveillanceSession");
 const { extractStreamUrl } = require("../services/streamService");
 const SurveillanceLog = require("../models/SurveillanceLog");
+const {resolveSource} = require("../utils/resolvesource")
 
 //Maps sessionId(string) => Worker running for current sessions
 
@@ -15,24 +16,38 @@ const activeWorkers = new Map();
 const startSurveillance = async (req, res) => {
   try {
     // checking if the request fulfills all the fields
-    const { youtubeUrl, interval, prompt } = req.body;
+    const { sourceType, sourceUrl, interval, prompt } = req.body;
 
-    if (!youtubeUrl || !interval || !prompt) {
+
+
+    if (!sourceType || !sourceUrl || !interval || !prompt) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
       });
     }
 
-    // Extract stream URL (in mock mode use the local test video instead of YouTube)
-    const streamUrl =
-      process.env.MOCK_AI === "true"
-        ? "mock"
-        : await extractStreamUrl(youtubeUrl);
+    if (!["youtube", "rtsp"].includes(sourceType)) {
+      return res.status(400).json({
+        success: false,
+        message : "unsupported source type"
+      })
+    }
+
+    //resolve the source
+    const streamUrl = await resolveSource(sourceType, sourceUrl)
+
+    console.log("DEBUG ENV CHECK:", {
+      cloudName: process.env.CLOUDINARY_CLOUDNAME,
+      apiKey: process.env.CLOUDINARY_API,
+      secret: process.env.CLOUDINARY_SECRET ? "[SET]" : "[NOT SET]",
+      mongoUri: process.env.MONGODB_URI ? "[SET]" : "[NOT SET]",
+    });
 
     const session = await SurveillanceSession.create({
       user: req.user._id,
-      youtubeUrl,
+      sourceUrl,
+      sourceType,
       interval,
       prompt,
       status: "running",
